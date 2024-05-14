@@ -25,6 +25,7 @@ declare(ticks=1);
 
 namespace Redux;
 
+use Exception;
 use PDOException;
 
 interface PHP_Sessions_Interface
@@ -50,6 +51,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
   public const LIBSODIUM = 1;
 
   private $compress;
+  private $session;
   private $session_id;
   private $session_location;
   private $session_prefix;
@@ -113,8 +115,12 @@ class PHP_Sessions implements PHP_Sessions_Interface
       )
     );
 
-    if ($this::LOG_DBUG === $this->options['debug'])
+    if ($this::LOG_DBUG === $this->options['debug']) {
+      // To avoid sending headers early
+      ob_start();
+
       register_tick_function(array($this, 'tick_logger'), true);
+    }
 
     // Default is PHP_Sessions, but can be changed when invoked.
     $this->session_prefix = $prefix;
@@ -266,18 +272,22 @@ class PHP_Sessions implements PHP_Sessions_Interface
 
     //$session_csrf_test = "5fb0b14f3a9acffdbfc90fa619385653ea5f7140dd22b61617b2a75d4e4adba75f12e4b0aad4609aae27466e96e2a56e0cf62a9d264c4af7448522d67117901f";
     //$valid_sessions = array();
-    //var_dump(
+    ////var_dump(
     //  array(
     //   "VALIDATE_SESSION",
     //   $this->validate_session($session_id_test, $session_csrf_test)
     // )
     //);
 
-    //var_dump("VALID_SESSIONS", $valid_sessions);
+    ////var_dump("VALID_SESSIONS", $valid_sessions);
 
-    var_dump("OPEN", $this->open($_COOKIE));
-
-    //var_dump(array(
+    try {
+      if (!$this->open($_COOKIE))
+        throw new Exception("[$this->session_prefix]: Session open failed, likely an access or storage error.");
+    } catch (\Exception $e) {
+      throw new Exception("[$this->session_prefix]: Session open failed, please enable debug to level 3 for further information.");
+    }
+    ////var_dump(array(
     //  "STORAGE_PUT",
     //  $this->storage_interface($this::STORAGE_PUT, $session_id_test, array(
     //    "session_id"   => $session_id_test,
@@ -300,11 +310,14 @@ class PHP_Sessions implements PHP_Sessions_Interface
     //      }
     //    } catch (\Exception $e) {
     //     echo "__CONSTRUCT EXCEPTION: ";
-    //     var_dump($e);
+    //     //var_dump($e);
     //      return false;
     //    }
-    //    var_dump($_SESSION);
+    //    //var_dump($_SESSION);
     //    $_SESSION['test'] = "123";
+    //
+    //if ($this::LOG_DBUG == $this->debug)
+    //  ob_end_flush();
   }
 
   // TODO: There is an astronomical chance that, in its current state,
@@ -359,45 +372,45 @@ class PHP_Sessions implements PHP_Sessions_Interface
     }
 
     if ($this::LOG_DBUG == $this->debug)
-      var_dump($session_id, array("DB" => $session_exist_db, "FS" => $session_exist_fs));
+      //var_dump($session_id, array("DB" => $session_exist_db, "FS" => $session_exist_fs));
 
-    if ($this->connection && $session_exist_db) {
-      $update_access_db = $this->connection->prepare("
+      if ($this->connection && $session_exist_db) {
+        $update_access_db = $this->connection->prepare("
         UPDATE {$this->session_prefix}
         SET access_count = access_count + 1, last_access = NOW()
         WHERE session_id = :session_id
         AND session_csrf = :session_csrf;
       ");
 
-      var_dump($update_access_db);
+        //var_dump($update_access_db);
 
-      $update_access_db->bindValue(":session_id", $session_id);
-      $update_access_db->bindValue(":session_csrf", $session_csrf);
+        $update_access_db->bindValue(":session_id", $session_id);
+        $update_access_db->bindValue(":session_csrf", $session_csrf);
 
-      try {
-        $update_access_db->execute();
-      } catch (PDOException $e) {
-        $this->logger($this::LOG_WARN, sprintf("%s() database access update failed: %s", __FUNCTION__, $e->getMessage()));
+        try {
+          $update_access_db->execute();
+        } catch (PDOException $e) {
+          $this->logger($this::LOG_WARN, sprintf("%s() database access update failed: %s", __FUNCTION__, $e->getMessage()));
 
-        // If we can't update access then we don't want to be messing with 
-        // the database until resolved.
-        $this->connection = $session_exist_db = false;
+          // If we can't update access then we don't want to be messing with 
+          // the database until resolved.
+          $this->connection = $session_exist_db = false;
+        }
       }
-    }
 
-    if ($this->filesystem & $session_exist_fs) {
+    ////var_dump(array("FS" => $this->filesystem, "FS_EXIST" => $session_exist_fs));
+    if ($this->filesystem && $session_exist_fs) {
       $update_access_fs = json_decode(file_get_contents($session_file), true);
 
+      ////var_dump($update_access_fs);
       if ($update_access_fs) {
-        var_dump($update_access_fs);
+        ////var_dump($update_access_fs, $this->session);
         $update_access_fs['access_count'] = $update_access_fs['access_count'] + 1;
-        var_dump($update_access_fs);
+        ////var_dump($update_access_fs);
         if (!file_put_contents($session_file, json_encode($update_access_fs))) {
           $this->logger($this::LOG_WARN, sprintf("%s() unable to update access on filesystem.", __FUNCTION__));
 
           // Like database, we don't want to introduce further complications 
-          $session_exist_fs = false;
-        } else {
           $session_exist_fs = false;
         }
       }
@@ -589,7 +602,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
         break;
     }
 
-    var_dump($session_data_result);
+    ////var_dump($session_data_result);
     // Ensure we're returning an expected value, either array or bool.
     return (!empty($session_data_result) && (is_array($session_data_result) || is_bool($session_data_result))) ? $session_data_result : false;
   }
@@ -608,39 +621,39 @@ class PHP_Sessions implements PHP_Sessions_Interface
     }
 
     if ($this::LOG_DBUG == $this->debug)
-      var_dump(__FUNCTION__, array($session_id, $session_file, $session_csrf, $session_data));
+      //var_dump(__FUNCTION__, array($session_id, $session_file, $session_csrf, $session_data));
 
-    if ($this->connection) {
-      echo "test";
-      $session_data_put = $this->connection->prepare("
+      if ($this->connection) {
+        echo "test";
+        $session_data_put = $this->connection->prepare("
         INSERT INTO {$this->db_name}.{$this->session_prefix}
         (session_id, session_data, session_csrf, session_checksum, access_count, mac_tag, last_modified, last_access, created) VALUES
         (:session_id, :session_data, :session_csrf, :session_checksum, :access_count, :mac_tag, NOW(), NOW(), NOW())
         ");
 
-      foreach ($session_data as $key => $value) {
-        $session_data_put->bindValue(":" . $key, $value, (is_numeric($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR));
-      }
+        foreach ($session_data as $key => $value) {
+          $session_data_put->bindValue(":" . $key, $value, (is_numeric($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR));
+        }
 
-      try {
-        $session_data_put->execute();
-      } catch (\PDOException $e) {
-        $this->logger($this::LOG_WARN, sprintf(
-          "%s\%s() did not successfully insert session: %s into database, scraping database connection and falling back to filesystem. PDOException: %s on line %d.",
-          __CLASS__,
-          __FUNCTION__,
-          $session_id,
-          $e->getMessage(),
-          $e->getLine()
-        ));
+        try {
+          $session_data_put->execute();
+        } catch (\PDOException $e) {
+          $this->logger($this::LOG_WARN, sprintf(
+            "%s\%s() did not successfully insert session: %s into database, scraping database connection and falling back to filesystem. PDOException: %s on line %d.",
+            __CLASS__,
+            __FUNCTION__,
+            $session_id,
+            $e->getMessage(),
+            $e->getLine()
+          ));
 
-        $this->connection = false;
+          $this->connection = false;
+        }
       }
-    }
 
     // If connection is broken fallback to filesystem, or if redundancy is enabled make copy
     if (!$this->connection || $this->session_redundancy) {
-      var_dump(__FUNCTION__, $session_data);
+      // //var_dump(__FUNCTION__, $session_data);
       $session_data_put = file_put_contents(
         $session_file,
         json_encode($session_data),
@@ -701,14 +714,14 @@ class PHP_Sessions implements PHP_Sessions_Interface
       echo "asd";
       $session_data_result = json_decode(file_get_contents($session_file), true);
 
-      if ($this->encrypt)
-        $session_data_result['session_data'] = $this->decrypt($session_data_result['session_data'], $_COOKIE[$this->session_prefix . "_key"]);
+      //if ($this->encrypt)
+      //  $session_data_result['session_data'] = $this->decrypt($session_data_result['session_data'], $_COOKIE[$this->session_prefix . "_key"]);
 
       $session_data_result['last_access'] = fileatime($session_file);
       $session_data_result['last_modified'] = filemtime($session_file);
     }
 
-    //var_dump($session_data_result);
+    ////var_dump($session_data_result);
     if (!isset($session_data_result['session_data'])) {
       $this->logger($this::LOG_WARN, sprintf(
         "%s\%s() returned false on data request. Either data was malformed, or key was incorrect. Encryption: %s",
@@ -720,25 +733,38 @@ class PHP_Sessions implements PHP_Sessions_Interface
       return false;
     }
 
-    if ($this->options['compress'])
+    if ($this->options['encrypt'])
+      $session_data_result['session_data'] = $this->decrypt(
+        $session_data_result['session_data'],
+        $_COOKIE[$this->session_prefix . "_key"],
+        ($this::LIBOPENSSL == $this->encrypt_library) ? $session_data_result['tag'] : false
+      );
+
+    if ($session_data_result['session_data'] && $this->options['compress'])
       $session_data_result['session_data'] = $this->decompress($session_data_result['session_data']);
+
+    // Catch our issue before we start falling through the script
+    if (!$session_data_result['session_data']) {
+      $this->logger($this::LOG_WARN, sprintf("%s() session data returned false, check logs to identify problem.", __FUNCTION__));
+      return false;
+    }
 
     $session_data_decode = json_decode($session_data_result['session_data'], true);
 
     if ($this::LOG_DBUG == $this->debug)
-      var_dump(__FUNCTION__, $session_data_result, $session_data_get, $session_id, $session_csrf);
+      //var_dump(__FUNCTION__, $session_data_result, $session_data_get, $session_id, $session_csrf);
 
-    return array(
-      "SESSION_INFO" => array(
-        "ID"            => $session_data_result['session_id'],
-        "CSRF"          => $session_data_result['session_csrf'],
-        "MAC_TAG"       => $session_data_result['mac_tag'],
-        "CHECKSUM"      => hash("sha256", $session_data_result['session_data']), // Checksum raw JSON for later
-        "ACCESS_COUNT"  => $session_data_result['access_count'],
-        "LAST_ACCESS"   => $session_data_result['last_access'],
-        "LAST_MODIFIED" => $session_data_result['last_modified']
-      )
-    ) + ((!is_null($session_data_decode) && $session_data_decode) ? $session_data_decode : array());
+      return array(
+        "SESSION_INFO" => array(
+          "ID"            => $session_data_result['session_id'],
+          "CSRF"          => $session_data_result['session_csrf'],
+          "MAC_TAG"       => $session_data_result['mac_tag'],
+          "CHECKSUM"      => hash("sha256", $session_data_result['session_data']), // Checksum raw JSON for later
+          "ACCESS_COUNT"  => $session_data_result['access_count'],
+          "LAST_ACCESS"   => $session_data_result['last_access'],
+          "LAST_MODIFIED" => $session_data_result['last_modified']
+        )
+      ) + ((!is_null($session_data_decode) && $session_data_decode) ? $session_data_decode : array());
   }
 
   private function storage_interface_upd(string $session_id, string $session_file, string $session_csrf, array $session_data): bool
@@ -756,7 +782,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
     if ($this->options['compress'])
       $session_data = $this->compress($session_data);
 
-    var_dump($session_data);
+    //var_dump($session_data);
     if ($this->options['encrypt'])
       $session_data = $this->encrypt($session_data);
 
@@ -773,7 +799,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
       $session_data_upd_db->bindValue(":session_id", $session_id);
       $session_data_upd_db->bindValue(":session_data", ($this->encrypt) ? $session_data['data'] : $session_data);
       $session_data_upd_db->bindValue(":session_checksum", $session_checksum);
-      $session_data_upd_db->bindValue(":mac_tag", ($this->encrypt) ? $session_data['mac_tag'] : 0);
+      $session_data_upd_db->bindValue(":mac_tag", (($this::LIBOPENSSL == $this->encrypt_library) && $this->encrypt) ? $session_data['mac_tag'] : 0);
 
       try {
         if (!$session_data_upd_db->execute()) {
@@ -812,11 +838,12 @@ class PHP_Sessions implements PHP_Sessions_Interface
           "session_data"      => ($this->encrypt) ? $session_data['data'] : base64_encode($session_data),
           "session_checksum"  => $session_checksum,
           "session_csrf"      => $session_csrf,
-          "mac_tag"           => ($this->encrypt) ? $session_data['mac_tag'] : 0
+          "access_count"      => (!empty($this->session) ? $this->session['ACCESS_COUNT'] : 0),
+          "mac_tag"           => (($this::LIBOPENSSL == $this->encrypt_library) && $this->encrypt) ? $session_data['mac_tag'] : 0
         )
       );
 
-      var_dump($session_data_json);
+      //var_dump($session_data_json);
 
       //if ($this->options['compress'])
       //  $session_data_packed = $this->compress($session_data_json);
@@ -844,6 +871,9 @@ class PHP_Sessions implements PHP_Sessions_Interface
   private function create(): bool|array
   {
     $this->logger($this::LOG_DBUG, sprintf("----%s called %s.----", debug_backtrace()[1]['function'], __FUNCTION__));
+
+    // Make sure we aren't competing with a stale session.
+    $this->session = $this->session_exists = NULL;
 
     // Easier to run the check here instead of calling the storage interface
     // Even though a collosion occuring is legitimately astronomical I'd feel
@@ -920,7 +950,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
         "session_checksum" => hash("sha256", $data),
         "session_csrf" => $csrf_token,
         "access_count" => 0,
-        "mac_tag" => ($this->encrypt) ? $encrypted_data['tag'] : 0
+        "mac_tag" => ($this->encrypt && ($this::LIBOPENSSL == $this->encrypt_library)) ? $encrypted_data['tag'] : 0
       ));
 
       if (!$session_create) {
@@ -928,7 +958,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
         return false;
       }
     } catch (\PDOException $e) {
-      var_dump($e);
+      //var_dump($e);
       return false;
     }
 
@@ -970,7 +1000,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
       }
     }
 
-    var_dump(__FUNCTION__, $_COOKIE);
+    //var_dump(__FUNCTION__, $_COOKIE);
 
     try {
       $this->session_exists = $this->validate_session($_COOKIE[$this->session_prefix], $_COOKIE[$this->session_prefix . "_csrf"]);
@@ -1003,25 +1033,28 @@ class PHP_Sessions implements PHP_Sessions_Interface
       $session_data = $this->create();
 
       if (!$session_data) {
-        $this->logger($this::LOG_CRIT, sprintf("%s\%s() failed to create session with filesystem fallback, no path for recovery.", __CLASS__, __FUNCTION__));
+        $this->logger($this::LOG_WARN, sprintf("%s\%s() failed to create session with filesystem fallback, no path for recovery.", __CLASS__, __FUNCTION__));
         return false;
       }
     }
 
     if ($this::LOG_DBUG == $this->debug)
-      var_dump(__FUNCTION__, $session_data);
+      //var_dump(__FUNCTION__, $session_data);
 
-    //if ($this->encrypt)
-    //  $session_data['data'] = $this->decrypt($session_data['data'], $_COOKIE[$this->session_prefix . "_key"]);
+      //if ($this->encrypt)
+      //  $session_data['data'] = $this->decrypt($session_data['data'], $_COOKIE[$this->session_prefix . "_key"]);
 
-    //if (!$session_data)
-    //  return false;
+      //if (!$session_data)
+      //  return false;
 
-    // If the data is the same we dont want to push to the database
-    $this->session_data_checksum = $session_data['SESSION_INFO']['CHECKSUM'];
+      // If the data is the same we dont want to push to the database
+      $this->session_data_checksum = $session_data['SESSION_INFO']['CHECKSUM'];
 
     // So we can use in __destruct
     $this->session_id = $session_data['SESSION_INFO']['ID'];
+
+    // We want a version of the session_info that isn't available to the end user
+    $this->session = $session_data['SESSION_INFO'];
 
     $_SESSION = $session_data;
 
@@ -1031,8 +1064,6 @@ class PHP_Sessions implements PHP_Sessions_Interface
   private function write(array $session): bool
   {
     $this->logger($this::LOG_DBUG, sprintf("----%s called %s.----", debug_backtrace()[1]['function'], __FUNCTION__));
-
-    $session_info = $session['SESSION_INFO'];
 
     // We only want to checksum data that will be stored
     unset($session['SESSION_INFO']);
@@ -1044,15 +1075,15 @@ class PHP_Sessions implements PHP_Sessions_Interface
     try {
       $session_write = $this->storage_interface(
         $this::STORAGE_UPD,
-        $session_info['ID'],
-        $session_info['CSRF'],
+        $this->session['ID'],
+        $this->session['CSRF'],
         $session
       );
     } catch (\Exception $e) {
       var_dump($e);
       return false;
     }
-    var_dump($session_write);
+    //var_dump($session_write);
     // Should return true or false
     return ($session_write) ? true : false;
   }
@@ -1074,7 +1105,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
   {
     $this->logger($this::LOG_DBUG, sprintf("----%s called %s.----", debug_backtrace()[1]['function'], __FUNCTION__));
 
-    var_dump($session_data);
+    //var_dump($session_data);
     $session_data_comp = gzencode($session_data, 9);
 
     $uncompressed_len = strlen($session_data);
@@ -1116,17 +1147,17 @@ class PHP_Sessions implements PHP_Sessions_Interface
     $session_data_decoded = @gzdecode($session_data);
 
     if ($this::LOG_DBUG == $this->debug)
-      var_dump(__FUNCTION__, $session_data_decoded, $session_data, json_decode($session_data, true));
+      //var_dump(__FUNCTION__, $session_data_decoded, $session_data, json_decode($session_data, true));
 
-    if (!$session_data_decoded) {
-      $session_data_valid_json = json_decode($session_data, true);
+      if (!$session_data_decoded) {
+        $session_data_valid_json = json_decode($session_data, true);
 
-      if (empty($session_data_valid_json) || $session_data_valid_json) {
-        return $session_data;
-      } else {
-        return false;
+        if (empty($session_data_valid_json) || $session_data_valid_json) {
+          return $session_data;
+        } else {
+          return false;
+        }
       }
-    }
 
     return $session_data_decoded;
   }
@@ -1183,25 +1214,32 @@ class PHP_Sessions implements PHP_Sessions_Interface
     $data_decode = base64_decode($data, true);
     $passphrase_decode = base64_decode($packed_passphrase, true);
     $tag_decode = ($this->encrypt_library !== $this::LIBSODIUM) ? base64_decode($tag, true) : true;
-
+    //var_dump($passphrase_decode);
     // If base64_decode returns false for any of these consider compromised
-    if (!$data_decode || !$passphrase_decode || !$tag_decode) {
-      $this->logger($this::LOG_INFO, "Either data [{$data_decode}], <br/> passphrase [{$passphrase_decode}], <br/> or tag [{$tag_decode}] (should be 1 if SODIUM is in use), are empty.");
+    // By default we return an initialized JSON array: [], PHP evaluates this to an
+    // empty array which is false-y.
+    if ((!empty($data_decode) && !$data_decode) || !$passphrase_decode || !$tag_decode) {
+      $this->logger($this::LOG_WARN, "Either data [{$data_decode}], <br/> passphrase [{$passphrase_decode}], <br/> or tag [{$tag_decode}] (should be 0 if SODIUM is in use), are empty.");
       return false;
     }
 
     // Unpack key and nonce
     $passphrase = explode(":", $passphrase_decode);
 
+    if (empty($passphrase[0]) || empty($passphrase[1])) {
+      $this->logger($this::LOG_WARN, sprintf("%s() \$passphrase got invalid data, returning false.", __FUNCTION__));
+      return false;
+    }
+
     if ($this->encrypt_library === $this::LIBSODIUM) {
       $data_decrypted = sodium_crypto_secretbox_open($data_decode, sodium_hex2bin($passphrase[1]), sodium_hex2bin($passphrase[0]));
     } else {
       $data_decrypted = openssl_decrypt($data_decode, $this->encrypt_cipher_method, hex2bin($passphrase[0]), OPENSSL_RAW_DATA, hex2bin($passphrase[1]), $tag_decode);
     }
-
+    //var_dump($data_decrypted);
     // If we get false here theres no data to return
     if (!$data_decrypted)
-      $this->logger($this::LOG_CRIT, sprintf("%s() was unable to decrypt data. Exiting with failure.", __FUNCTION__));
+      $this->logger($this::LOG_WARN, sprintf("%s() was unable to decrypt data, returning false.", __FUNCTION__));
 
     return $data_decrypted;
   }
@@ -1322,7 +1360,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
     // If called from __destruct this wont trigger because we wont
     // have the output stream anymore
     if ($this->debug) {
-      echo vsprintf("<br/><b>[%s][%s][%s](%s):</b> %s <br/>", array(
+      vprintf("<br/><b>[%s][%s][%s](%s):</b> %s <br/>", array(
         $timestamp, $this->session_prefix, $log_type[$type][1], $calling_function, $message
       ));
     }
@@ -1356,7 +1394,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
     // FIXME: this will cause __destruct to call twice if tick register
     // is on.
     $this->this_prev = clone ($this);
-    // var_dump($this);
+    // //var_dump($this);
 
     //    $script = fopen(__FILE__, "r");
     //    $matches = "";
@@ -1365,7 +1403,7 @@ class PHP_Sessions implements PHP_Sessions_Interface
     //      preg_match_all("/\$([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)/", trim($line), $matches);
     //    }
 
-    //   var_dump($matches);
+    //   //var_dump($matches);
     //   fclose($script);
   }
 
@@ -1396,5 +1434,8 @@ class PHP_Sessions implements PHP_Sessions_Interface
     }
 
     $this->connection = null;
+
+    if ($this::LOG_DBUG == $this->debug)
+      ob_end_flush();
   }
 }
