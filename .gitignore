@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# PHP backup files generated during development
+*.bk.php
+*.bk-*.php
+
+# Composer (not used, but ignore if added later)
+/vendor/
+composer.lock
+.phpunit.result.cache
+
+# Session files created during local testing
+PHP_Sessions_*
+*.log
+
+# Environment
+.env
+.env.*

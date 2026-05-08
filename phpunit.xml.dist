@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         testdox="true"
+         failOnEmptyTestSuite="true">
+
+    <testsuites>
+        <testsuite name="PHP Sessions">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <file>PHP_Sessions.php</file>
+        </include>
+    </source>
+
+    <php>
+        <!-- 34-char secret satisfies the ≥32-char requirement in derive_session_key() -->
+        <env name="APP_SECRET" value="test_secret_32chars_minimum_len_ok" force="true"/>
+    </php>
+
+</phpunit>

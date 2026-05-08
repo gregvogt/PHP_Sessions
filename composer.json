@@ -1,0 +1,27 @@
+{
+    "name": "redux/php-sessions",
+    "description": "PHP Session management library",
+    "type": "library",
+    "autoload": {
+        "files": [
+            "PHP_Sessions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Redux\\Tests\\": "tests/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11"
+    },
+    "authors": [
+        {
+            "name": "Greg Vogt"
+        }
+    ],
+    "require": {
+      "ext-pdo": "*",
+      "ext-posix": "*"
+    }
+}
