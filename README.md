@@ -1,4 +1,4 @@
-W# PHP_Sessions
+# PHP_Sessions
 
 Drop-in replacement for PHP's built-in session manager. Optional encryption, compression, dual-backend storage, and CSRF protection. Single file, no production Composer package dependencies.
 
