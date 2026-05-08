@@ -1,19 +1,19 @@
-# PHP_Sessions
+W# PHP_Sessions
 
-A drop-in replacement for PHP's built-in session manager with optional encryption, compression, dual-backend storage, and CSRF protection — all in a single file with no production Composer package dependencies.
+Drop-in replacement for PHP's built-in session manager. Optional encryption, compression, dual-backend storage, and CSRF protection. Single file, no production Composer package dependencies.
 
 ---
 
 ## Features
 
-- **Dual storage** — MySQL/MariaDB (PDO) or filesystem, with automatic fallback and optional redundancy (write to both simultaneously)
-- **Encryption** — AES-256-GCM via OpenSSL or XSalsa20-Poly1305 via libsodium (preferred when available); keys derived per-session via HKDF-SHA256
-- **Compression** — gzip at level 9, skipped when it would increase size
-- **CSRF protection** — HMAC-SHA512 token bound to each session, validated on every access
-- **Session fixation prevention** — `regenerate_id()` mints a fresh ID while preserving payload
-- **Garbage collection** — probabilistic, configurable lifetime/probability/divisor
-- **UUIDv7 primary key** — DB rows use a time-ordered RFC 9562 UUID generated in PHP, giving InnoDB B-tree insert locality without a central sequence coordinator
-- **PSR-12 compliant** — `declare(strict_types=1)`, typed properties and return types throughout
+- **Dual storage:** MySQL/MariaDB (PDO) or filesystem, with automatic fallback and optional redundancy (write to both simultaneously)
+- **Encryption:** AES-256-GCM via OpenSSL or XSalsa20-Poly1305 via libsodium (preferred when available); keys derived per-session via HKDF-SHA256
+- **Compression:** gzip at level 9, skipped when it would increase size
+- **CSRF protection:** HMAC-SHA512 token bound to each session, validated on every access
+- **Session fixation prevention:** `regenerate_id()` mints a fresh ID while preserving payload
+- **Garbage collection:** probabilistic, configurable lifetime/probability/divisor
+- **UUIDv7 primary key:** DB rows use a time-ordered RFC 9562 UUID generated in PHP, giving InnoDB B-tree insert locality without a central sequence coordinator
+- **PSR-12 compliant:** `declare(strict_types=1)`, typed properties and return types throughout
 
 ## Requirements
 
@@ -25,19 +25,19 @@ A drop-in replacement for PHP's built-in session manager with optional encryptio
   | `ext-json` | Session payload serialization (`json_encode` / `json_decode`) |
   | `ext-hash` | Checksums, HMAC-SHA512 CSRF tokens, HKDF key derivation |
   | `ext-ctype` | Session ID / CSRF cookie format validation (`ctype_xdigit`) |
-  | `ext-pdo` | PDO base class (needed even without a database driver) |
 
-- **Optional — enables specific features:**
+- **Optional (enables specific features):**
 
   | Extension | Feature |
   |-----------|---------|
   | `ext-sodium` | Preferred encryption backend (XSalsa20-Poly1305) |
   | `ext-openssl` | Fallback encryption backend (AES-256-GCM); required if `ext-sodium` is absent and `encrypt=true` |
   | `ext-zlib` | gzip compression (`compress=true`) |
-  | `ext-pdo_mysql` | MySQL/MariaDB database storage |
+  | `ext-pdo` | PDO base class; required for any database storage |
+  | `ext-pdo_mysql` | MySQL/MariaDB driver; required alongside `ext-pdo` for database storage |
   | `ext-posix` | Diagnostic messages when filesystem is unwritable (Unix/macOS only) |
 
-- Environment variable `APP_SECRET` — required; must be at least 32 characters
+- Environment variable `APP_SECRET`: required, at least 32 characters
 
 ## Installation
 
@@ -59,7 +59,7 @@ $session = new \Redux\PHP_Sessions();
 // Read session data (available via $_SESSION after construction)
 $user_id = $_SESSION['user_id'] ?? null;
 
-// Write session data — just assign to $_SESSION; it's flushed on destruct
+// Write session data: just assign to $_SESSION; it's flushed on destruct
 $_SESSION['user_id'] = 42;
 ```
 
@@ -109,17 +109,17 @@ All options can be supplied via environment instead of the array. The array take
 
 | Variable                     | Type   | Default              | Description                                  |
 |------------------------------|--------|----------------------|----------------------------------------------|
-| `APP_SECRET`                 | string | —                    | HMAC/HKDF secret (≥ 32 chars, **required**)  |
+| `APP_SECRET`                 | string | (none)               | HMAC/HKDF secret (≥ 32 chars, **required**)  |
 | `SESSIONS_ENCRYPT`           | bool   | `false`              | Enable encryption                            |
 | `SESSIONS_COMPRESS`          | bool   | `false`              | Enable gzip compression                      |
 | `SESSIONS_REDUNDANCY`        | bool   | `false`              | Write to both DB and filesystem              |
 | `SESSIONS_FS_LOCATION`       | string | `sys_get_temp_dir()` | Filesystem session directory                 |
 | `SESSIONS_COOKIE_EXPIRE_DAY` | int    | `30`                 | Cookie lifetime in days (1–3650)             |
 | `SESSIONS_DEBUG`             | int    | `false`              | Debug verbosity level                        |
-| `MYSQL_HOSTNAME`             | string | —                    | Database host                                |
-| `MYSQL_DB_NAME`              | string | —                    | Database name                                |
-| `MYSQL_USERNAME`             | string | —                    | Database user                                |
-| `MYSQL_USER_PASSWORD`        | string | —                    | Database password                            |
+| `MYSQL_HOSTNAME`             | string | (none)               | Database host                                |
+| `MYSQL_DB_NAME`              | string | (none)               | Database name                                |
+| `MYSQL_USERNAME`             | string | (none)               | Database user                                |
+| `MYSQL_USER_PASSWORD`        | string | (none)               | Database password                            |
 
 ### Storage Backends
 
@@ -133,7 +133,7 @@ The database table is created automatically on first use.
 
 #### Database Schema
 
-The session table uses a **UUIDv7 primary key** (`CHAR(36)`) generated by `generate_uuid_v7()` in PHP — no `AUTO_INCREMENT`, no central sequence coordinator. UUIDv7 encodes a 48-bit millisecond timestamp in the most-significant bits so rows sort chronologically, keeping InnoDB B-tree inserts on adjacent pages rather than scattering writes across the index.
+The session table uses a **UUIDv7 primary key** (`CHAR(36)`) generated by `generate_uuid_v7()` in PHP. No `AUTO_INCREMENT`, no central sequence coordinator. UUIDv7 encodes a 48-bit millisecond timestamp in the most-significant bits so rows sort chronologically, keeping InnoDB B-tree inserts on adjacent pages rather than scattering writes across the index.
 
 The session token stored in the cookie (`bin2hex(random_bytes(24))`, 48 hex chars) is a separate, fully-random value and is never embedded in the UUID.
 
@@ -146,7 +146,7 @@ When `encrypt = true`, PHP_Sessions:
 1. Prefers libsodium (`sodium_crypto_secretbox`) if the extension is loaded
 2. Falls back to OpenSSL AES-256-GCM
 3. Derives a unique key per session via HKDF-SHA256 using `APP_SECRET` and a random 32-byte salt stored alongside the ciphertext
-4. Stores nonce, key salt, and (for OpenSSL) the GCM auth tag — the raw key never leaves the server
+4. Stores nonce, key salt, and (for OpenSSL) the GCM auth tag. The raw key never leaves the server.
 
 ### Debug Levels
 
@@ -170,7 +170,7 @@ When `encrypt = true`, PHP_Sessions:
 
 ## `$_SESSION['SESSION_INFO']`
 
-After construction, PHP_Sessions injects a reserved `SESSION_INFO` key into `$_SESSION`. Do not overwrite or delete it — the library reads it on every write and `regenerate_id()` call.
+After construction, PHP_Sessions injects a reserved `SESSION_INFO` key into `$_SESSION`. Do not overwrite or delete it. The library reads it on every write and `regenerate_id()` call.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -182,6 +182,12 @@ After construction, PHP_Sessions injects a reserved `SESSION_INFO` key into `$_S
 | `LAST_MODIFIED` | string\|null | Timestamp of the most recent write |
 | `STORAGE` | string | `"DATABASE"`, `"FILESYSTEM"`, or `"NONE"` |
 | `MAC_TAG` | string | AES-GCM auth tag; empty when Sodium is used |
+
+## On AI-Assisted Development
+
+AI tools were used during the development of this project. Every line produced was read, understood, and verified before commit. That process is not optional.
+
+LLM output is a starting point. It is not a reviewed answer, and it is not a secure one by default. Treat it the same way you would treat code from an unfamiliar contributor: read it, test it, understand what it does before trusting it.
 
 ## License
 

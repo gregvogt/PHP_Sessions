@@ -13,7 +13,6 @@
         }
     },
     "require": {
-        "ext-pdo":   "*",
         "ext-json":  "*",
         "ext-hash":  "*",
         "ext-ctype": "*"
@@ -22,7 +21,8 @@
         "ext-sodium":    "Preferred encryption backend (XSalsa20-Poly1305); falls back to ext-openssl when absent",
         "ext-openssl":   "Fallback encryption backend (AES-256-GCM); required if ext-sodium is not available and encrypt=true",
         "ext-zlib":      "Required for gzip compression (compress=true)",
-        "ext-pdo_mysql": "Required for MySQL/MariaDB database storage backend",
+        "ext-pdo":       "PDO base class; required for any database storage backend",
+        "ext-pdo_mysql": "MySQL/MariaDB PDO driver; required alongside ext-pdo for database storage",
         "ext-posix":     "Used in diagnostic messages when the filesystem is unwritable (Unix/macOS only)"
     },
     "require-dev": {

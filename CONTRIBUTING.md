@@ -15,49 +15,65 @@ For security issues, see [SECURITY.md](SECURITY.md) instead.
 
 ## Pull Requests
 
-1. **Fork and branch** — work on a feature branch, not `master`.
-2. **One concern per PR** — bug fixes, features, and refactors should be separate.
-3. **Match the existing style** — PSR-12, `declare(strict_types=1)`, typed properties and return types.
-4. **No new dependencies** — the project is intentionally dependency-free; keep it that way.
-5. **Test both storage backends** — if your change touches storage, verify it against both filesystem and MySQL paths.
+1. **Fork and branch:** work on a feature branch, not `master`.
+2. **One concern per PR:** bug fixes, features, and refactors should be separate.
+3. **Match the existing style:** PSR-12, `declare(strict_types=1)`, typed properties and return types.
+4. **No new dependencies:** the project is intentionally dependency-free; keep it that way.
+5. **Test both storage backends:** if your change touches storage, verify it against both filesystem and MySQL paths.
 6. **Update README** if you add or change any public API, option, or environment variable.
 
 ## Code Style
 
 - PSR-12 formatting
 - Constants before properties, grouped by visibility
-- `filter_var(..., FILTER_VALIDATE_BOOLEAN)` for boolean options — not a bare `(bool)` cast
+- `filter_var(..., FILTER_VALIDATE_BOOLEAN)` for boolean options, not a bare `(bool)` cast
 - Constant-time comparison (`hash_equals`) for any security-sensitive string comparison
-- All SQL values bound via PDO prepared statements — no interpolation of user-supplied data
+- All SQL values bound via PDO prepared statements; no interpolation of user-supplied data
 
 ## Running Tests
 
-There is no automated test suite yet. Manual testing steps:
+The test suite uses PHPUnit. Install dev dependencies first:
 
 ```bash
-# Start a MySQL instance (e.g. via Docker)
-docker run -d --name sessions-test -e MYSQL_ROOT_PASSWORD=root \
-  -e MYSQL_DATABASE=sessions -p 3306:3306 mysql:8
-
-# Set environment
-export APP_SECRET="$(openssl rand -hex 32)"
-export MYSQL_HOSTNAME=127.0.0.1
-export MYSQL_DB_NAME=sessions
-export MYSQL_USERNAME=root
-export MYSQL_USER_PASSWORD=root
-
-# Run a smoke-test script against the class
-php -f your_test_script.php
+composer install
 ```
 
-Test the following combinations:
-- `encrypt=false`, `compress=false` — filesystem only
-- `encrypt=true`, `compress=false` — filesystem only
-- `encrypt=false`, `compress=true` — filesystem only
-- `encrypt=true`, `compress=true` — filesystem only
-- Repeat the above four with a valid `mysql_credentials` array
-- `redundancy=true` with a valid DB connection
-- DB connection failure → filesystem fallback
+`APP_SECRET` is injected automatically by `phpunit.xml.dist`. No `.env` file needed.
+
+```bash
+# Full suite
+vendor/bin/phpunit
+
+# Single file
+vendor/bin/phpunit tests/DatabaseTest.php
+
+# Single method
+vendor/bin/phpunit --filter testMethodName
+
+# Readable output
+vendor/bin/phpunit --testdox
+```
+
+`DatabaseTest` requires a MariaDB instance at `127.0.0.1:3306`:
+
+```bash
+docker run -d --name ClaudeMariaDB \
+  -e MARIADB_ROOT_PASSWORD=Claude \
+  -e MARIADB_DATABASE=ClaudeDB \
+  -p 127.0.0.1:3306:3306 \
+  mariadb:latest
+```
+
+If MariaDB is not reachable, `DatabaseTest` skips and the rest of the suite runs normally.
+
+## AI-Assisted Contributions
+
+AI tools are permitted. The following applies without exception.
+
+- You are responsible for every line you submit, regardless of how it was produced.
+- AI output must be read, understood, and verified before it appears in a PR. "The model wrote it" is not an answer to a review question.
+- Cryptographic code, session handling, and any security-sensitive path require particular scrutiny. LLMs produce plausible-looking implementations that are subtly wrong at a higher rate in these areas than anywhere else.
+- Do not submit code you cannot explain.
 
 ## License
 

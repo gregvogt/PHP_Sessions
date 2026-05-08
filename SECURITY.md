@@ -43,3 +43,11 @@ Out of scope:
 - Vulnerabilities in the host application that misuses the API (e.g., storing raw user input directly in `$_SESSION` without sanitization)
 - Issues that require `APP_SECRET` to already be compromised
 - Denial-of-service through deliberate high-volume legitimate requests
+
+## AI-Generated Code
+
+AI tools contributed to this codebase. All output was reviewed and verified by a human before commit, with particular attention to cryptographic operations, key derivation, and session validation paths.
+
+If you are reporting a vulnerability: report it through the normal channel regardless of whether you believe the origin was AI-generated code. Origin is not relevant to how it will be handled.
+
+If you are contributing security-related changes and used AI assistance: the verification burden is yours, not the reviewer's. AI tools produce code that appears cryptographically sound and is not. Review the actual operations, not just the surrounding structure. A confident answer from a model is not inherently a correct one.
