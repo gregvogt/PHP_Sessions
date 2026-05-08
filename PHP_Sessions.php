@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
-Copyright (C) 2023, 2024 Greg Vogt
+Copyright (C) 2023–2026 Greg Vogt
 
 This file is derived from Redux. Specifically rebuilt to be a standalone
 drop-in for any PHP based project. Thus, the following license will remain
